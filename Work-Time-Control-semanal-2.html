@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>Work Time Control</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1220;--panel:#142238;--panel2:#1c3049;--line:#2a405d;--muted:#a9b8ca;--green:#35c98a;--blue:#72adff;--amber:#f3bd52;--red:#f27680}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#10243a,#080e18 70%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f4f7fb;padding:16px;min-height:100vh}
+main{max-width:760px;margin:auto}.top{display:flex;align-items:center;gap:12px;margin:8px 0 18px}.logo{width:46px;height:46px;border-radius:14px;background:#244665;display:grid;place-items:center;font-size:25px}h1{font-size:21px;margin:0}.muted,.sub{color:var(--muted)}.sub{font-size:12px;margin-top:3px}
+.card{background:rgba(20,34,56,.96);border:1px solid var(--line);border-radius:19px;padding:16px;margin:13px 0;box-shadow:0 10px 28px #0002}.clock{text-align:center;padding:20px}.time{font-size:clamp(38px,10vw,54px);font-weight:760;font-variant-numeric:tabular-nums}.date{text-transform:capitalize;color:var(--muted);font-size:13px}.pill{display:inline-block;margin-top:12px;padding:6px 12px;border-radius:99px;background:#263a52;font-size:12px}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.btn{border:0;border-radius:14px;padding:15px 8px;font-weight:750;font-size:14px;color:#07131f;min-height:58px}.btn:disabled{opacity:.35}.entry{background:var(--green)}.break{background:var(--amber)}.resume{background:var(--blue)}.out{background:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{background:#0e1a2b;padding:12px;border-radius:13px}.stat span{display:block;font-size:11px;color:var(--muted)}.stat strong{display:block;font-size:20px;margin-top:4px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.row:last-child{border:0}h2{font-size:16px;margin:0 0 13px}.small{font-size:12px;color:var(--muted)}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.toolbar strong{font-size:16px}.toolbtn,.secondary{border:1px solid #405570;background:#263a52;color:#f1f6fc;border-radius:10px;padding:9px 12px;font-weight:650}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.weekday{text-align:center;color:var(--muted);font-size:11px;padding:5px 0}.day{border:1px solid #2a405d;background:#0e1a2b;color:#f5f7fb;border-radius:10px;min-height:58px;padding:6px 2px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.day.empty{visibility:hidden}.day .num{font-size:13px}.day .hours{font-size:9px;color:var(--green);white-space:nowrap}.day.has{border-color:#3c876b;background:#122d2b}.day.selected{outline:2px solid var(--blue);outline-offset:1px}.day.today .num{font-weight:900;text-decoration:underline}.day.missed{border-color:#8c6c38}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:10px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;background:var(--green)}.dot.miss{background:var(--amber)}
+.detail{background:#0e1a2b;border-radius:13px;padding:12px;margin-top:12px}[hidden]{display:none!important}.weekbox{background:#0e1a2b;border:1px solid var(--line);border-radius:13px;padding:12px;margin:12px 0}.weekbox .stats{margin-top:9px}.detail h3{font-size:14px;margin:0 0 8px}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.secondary.danger{background:#512b35;color:#ffe0e3;border-color:#75404a}.empty{padding:14px 0;color:var(--muted);font-size:13px}
+label{display:block;font-size:12px;color:var(--muted);margin:9px 0 5px}input,select{width:100%;background:#0c1726;color:#fff;border:1px solid #405570;border-radius:10px;padding:11px;font:inherit}input[type=date],input[type=time],input[type=number]{min-height:42px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.full{grid-column:1/-1}.primary{background:var(--green);color:#07131f;border:0;border-radius:11px;padding:12px 15px;font-weight:800}.note{font-size:11px;line-height:1.5;color:var(--muted);margin-top:12px}
+dialog{width:min(560px,calc(100% - 24px));background:#142238;color:#f4f7fb;border:1px solid #405570;border-radius:18px;padding:18px}dialog::backdrop{background:#000a}.dialoghead{display:flex;justify-content:space-between;align-items:center;gap:10px}.close{background:transparent;color:#fff;border:0;font-size:25px}
+@media(min-width:600px){.actions{grid-template-columns:repeat(4,1fr)}.day{min-height:70px}.day .hours{font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="logo">◷</div><div><h1>Work Time Control</h1><div class="sub">Control de asistencia y horas extras</div></div></header>
+<section class="card clock"><div class="small">HORA ACTUAL</div><div class="time" id="liveClock">--:--:--</div><div class="date" id="todayText"></div><div class="pill" id="status">Sin jornada iniciada</div></section>
+<section class="card"><div class="actions">
+<button class="btn entry" id="entryBtn">↘ ENTRADA</button>
+<button class="btn break" id="breakBtn" disabled>☕ BREAK</button>
+<button class="btn resume" id="resumeBtn" disabled>▶ REGRESO</button>
+<button class="btn out" id="outBtn" disabled>↗ SALIDA</button>
+</div></section>
+<section class="card"><h2>Jornada actual</h2><div class="stats">
+<div class="stat"><span>TIEMPO TRABAJADO</span><strong id="worked">0 h 00 min</strong></div>
+<div class="stat"><span>HORAS EXTRAS</span><strong id="overtime">0 h 00 min</strong></div>
+<div class="stat"><span>BREAK ACUMULADO</span><strong id="breakTotal">0 min</strong></div>
+<div class="stat"><span>AVISO DE SALIDA</span><strong id="alarmText">7 h 45 min</strong></div>
+</div><p class="note">El aviso se activa 15 minutos antes de completar 8 horas efectivas. Los breaks no cuentan como trabajo. Si sigues después de 8 horas, el tiempo adicional se calcula como extra.</p></section>
+
+<section class="card" id="calendarSection">
+<h2>Calendario de trabajo</h2>
+<div class="toolbar"><button class="toolbtn" id="prevMonth">‹</button><strong id="monthTitle">Mes</strong><button class="toolbtn" id="nextMonth">›</button></div>
+<div class="weekbox" id="weekBox" hidden>
+<div class="toolbar"><button class="toolbtn" id="prevWeek">‹ Semana</button><strong id="weekTitle">Resumen semanal</strong><button class="toolbtn" id="nextWeek">Semana ›</button></div>
+<div class="buttons"><button class="secondary" id="closeWeek">Volver al día</button></div>
+<div class="stats">
+<div class="stat"><span>HORAS NORMALES</span><strong id="weekNormal">0 h 00 min</strong></div>
+<div class="stat"><span>HORAS EXTRAS</span><strong id="weekExtra">0 h 00 min</strong></div>
+<div class="stat"><span>TOTAL TRABAJADO</span><strong id="weekTotal">0 h 00 min</strong></div>
+</div>
+</div>
+<div class="calendar" id="calendar"></div>
+<div class="legend"><span><i class="dot"></i>Día registrado</span><span><i class="dot miss"></i>Día agregado manualmente</span></div>
+<div class="detail" id="dayDetail"><div class="empty">Selecciona un día del calendario para ver sus horas.</div></div>
+<div class="buttons"><button class="primary" id="addDayBtn">＋ Agregar día olvidado</button><button class="secondary" id="exportBtn">⇩ Exportar Excel (CSV)</button></div>
+<p class="note">Toca cualquier día para ver su registro, editar sus horarios o eliminarlo. Los días agregados manualmente se guardan igual que los fichajes.</p>
+</section>
+<section class="card"><h2>Configuración</h2><div class="formgrid">
+<div><label for="targetHours">Horas normales</label><input id="targetHours" type="number" min="1" max="16" step=".25" value="8"></div>
+<div><label for="alarmMinutes">Aviso antes (minutos)</label><input id="alarmMinutes" type="number" min="1" max="120" value="15"></div>
+</div><div class="buttons"><button class="secondary" id="saveSettings">Guardar configuración</button><button class="secondary" id="notifyBtn">Activar notificaciones</button></div>
+<p class="note">Los datos se guardan en este navegador del dispositivo. Exporta el CSV regularmente para tener una copia que puedas abrir en Excel. Para avisos cuando el navegador esté cerrado necesitaremos configurar notificaciones compatibles en segundo plano.</p></section>
+</main>
+
+<dialog id="editDialog">
+<div class="dialoghead"><h2 id="dialogTitle">Agregar jornada</h2><button class="close" id="closeDialog" aria-label="Cerrar">×</button></div>
+<form id="editForm">
+<div class="formgrid">
+<div class="full"><label for="fDate">Fecha</label><input id="fDate" type="date" required></div>
+<div><label for="fEntry">Entrada</label><input id="fEntry" type="time" required></div>
+<div><label for="fExit">Salida</label><input id="fExit" type="time" required></div>
+<div><label for="fBreak">Break total (minutos)</label><input id="fBreak" type="number" min="0" max="1440" value="30" required></div>
+<div><label for="fNote">Nota (opcional)</label><input id="fNote" type="text" maxlength="100" placeholder="Ej. olvidé fichar"></div>
+</div>
+<p class="note">Si hubo más de un break, suma todos sus minutos. Para una jornada que terminó después de medianoche, esta versión requiere registrar la fecha de entrada y salida en el mismo día.</p>
+<div class="buttons"><button class="primary" type="submit">Guardar jornada</button><button class="secondary" type="button" id="cancelEdit">Cancelar</button></div>
+</form>
+</dialog>
+
+<script>
+const DB='wtc_days_v2', SET='wtc_settings_v2', CURRENT='wtc_current_v2';
+const $=id=>document.getElementById(id);
+const isoDate=d=>{const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+const parseTime=(dateStr,t)=>new Date(`${dateStr}T${t}:00`).getTime();
+const fmt=ms=>{let n=Math.max(0,Math.floor(ms/60000));return `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')} min`};
+const hm=ts=>new Date(ts).toLocaleTimeString('es-US',{hour:'2-digit',minute:'2-digit'});
+const prettyDate=s=>new Date(s+'T12:00:00').toLocaleDateString('es-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+let records=JSON.parse(localStorage.getItem(DB)||'[]');
+let current=JSON.parse(localStorage.getItem(CURRENT)||'null');
+let settings=JSON.parse(localStorage.getItem(SET)||'{"targetHours":8,"alarmMinutes":15}');
+let shownAlarm=false, view=new Date();view.setDate(1);let selected=isoDate(new Date());let weekStart=weekMonday(new Date());let editingId=null;
+$('targetHours').value=settings.targetHours;$('alarmMinutes').value=settings.alarmMinutes;
+function persist(){localStorage.setItem(DB,JSON.stringify(records))}
+function persistCurrent(){localStorage.setItem(CURRENT,JSON.stringify(current))}
+function duration(rec){let a=new Date(rec.entry).getTime(),z=new Date(rec.exit).getTime();return Math.max(0,z-a-(Number(rec.breakMin)||0)*60000)}
+function findDate(d){return records.find(r=>r.date===d)}
+function weekMonday(d){let x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+function addDays(d,n){let x=new Date(d);x.setDate(x.getDate()+n);return x}
+function renderWeek(){let end=addDays(weekStart,6),startKey=isoDate(weekStart),endKey=isoDate(end);$('weekTitle').textContent=`${weekStart.toLocaleDateString('es-US',{month:'short',day:'numeric'})} – ${end.toLocaleDateString('es-US',{month:'short',day:'numeric',year:'numeric'})}`;let list=records.filter(r=>r.date>=startKey&&r.date<=endKey);let normal=0,extra=0,total=0,limit=settings.targetHours*3600000;list.forEach(r=>{let w=duration(r);normal+=Math.min(w,limit);extra+=Math.max(0,w-limit);total+=w});$('weekNormal').textContent=fmt(normal);$('weekExtra').textContent=fmt(extra);$('weekTotal').textContent=fmt(total)}
+function putRecord(rec){let i=records.findIndex(r=>r.id===rec.id);if(i<0)records.push(rec);else records[i]=rec;records.sort((a,b)=>a.date.localeCompare(b.date));persist()}
+function activeWork(){if(!current)return 0;let end=Date.now(),breakMs=current.breakMs||0;if(current.status==='break'&&current.breakStart)breakMs+=end-current.breakStart;return Math.max(0,end-current.entry-breakMs)}
+function activeBreak(){if(!current)return 0;return (current.breakMs||0)+(current.status==='break'&&current.breakStart?Date.now()-current.breakStart:0)}
+function notify(msg){if('Notification'in window&&Notification.permission==='granted')new Notification('Work Time Control',{body:msg});else alert(msg)}
+function renderLive(){
+ let d=new Date();$('liveClock').textContent=d.toLocaleTimeString('es-US');$('todayText').textContent=d.toLocaleDateString('es-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+ let status=!current?'Sin jornada iniciada':current.status==='break'?'En break':current.status==='done'?'Jornada finalizada':'Trabajando';$('status').textContent=status;
+ $('entryBtn').disabled=!!current&&current.status!=='done';$('breakBtn').disabled=!current||current.status!=='working';$('resumeBtn').disabled=!current||current.status!=='break';$('outBtn').disabled=!current||current.status!=='working';
+ let w=activeWork(),normal=settings.targetHours*3600000;$('worked').textContent=fmt(w);$('overtime').textContent=fmt(Math.max(0,w-normal));$('breakTotal').textContent=Math.floor(activeBreak()/60000)+' min';
+ let alarmAt=normal-settings.alarmMinutes*60000;$('alarmText').textContent=current?fmt(Math.max(0,alarmAt-w)):'7 h 45 min';
+ if(current&&current.status==='working'&&!shownAlarm&&w>=alarmAt){shownAlarm=true;notify(`Te faltan ${settings.alarmMinutes} minutos para completar ${settings.targetHours} horas efectivas.`)}
+}
+$('entryBtn').onclick=()=>{if(current&&current.status!=='done')return alert('Ya hay una jornada en curso.');current={date:isoDate(new Date()),entry:Date.now(),status:'working',breakStart:null,breakMs:0,breakMin:0};shownAlarm=false;persistCurrent();renderLive()};
+$('breakBtn').onclick=()=>{if(!current||current.status!=='working')return;current.status='break';current.breakStart=Date.now();persistCurrent();renderLive()};
+$('resumeBtn').onclick=()=>{if(!current||current.status!=='break')return;current.breakMs+=(Date.now()-current.breakStart);current.breakMin=Math.round(current.breakMs/60000);current.breakStart=null;current.status='working';persistCurrent();renderLive()};
+$('outBtn').onclick=()=>{if(!current||current.status!=='working')return;let exit=Date.now(),breakMs=current.breakMs||0;let rec={id:'auto-'+current.entry,date:current.date,entry:current.entry,exit,breakMin:Math.round(breakMs/60000),note:'Registro automático'};putRecord(rec);current.status='done';current.exit=exit;persistCurrent();renderLive();selected=rec.date;renderCalendar();renderDay()};
+function renderCalendar(){
+ renderWeek();
+ const y=view.getFullYear(),m=view.getMonth();$('monthTitle').textContent=view.toLocaleDateString('es-US',{month:'long',year:'numeric'});
+ const first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();let html=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(x=>`<div class="weekday">${x}</div>`).join('');
+ for(let i=0;i<offset;i++)html+='<div class="day empty"></div>';
+ for(let n=1;n<=days;n++){let ds=`${y}-${String(m+1).padStart(2,'0')}-${String(n).padStart(2,'0')}`,r=findDate(ds),today=ds===isoDate(new Date()),mins=r?duration(r):0;html+=`<button class="day ${r?'has':''} ${r?.note?.includes('manual')?'missed':''} ${ds===selected?'selected':''} ${today?'today':''}" data-date="${ds}"><span class="num">${n}</span>${r?`<span class="hours">${fmt(mins).replace(' min','m')}</span>`:''}</button>`}
+ $('calendar').innerHTML=html;document.querySelectorAll('.day[data-date]').forEach(b=>b.onclick=()=>{selected=b.dataset.date;renderCalendar();renderDay()});
+}
+function renderDay(){let r=findDate(selected),el=$('dayDetail');if(!r){el.innerHTML=`<h3>${prettyDate(selected)}</h3><div class="empty">No hay jornada registrada para este día.</div><div class="buttons"><button class="secondary" id="addSelected">＋ Agregar este día</button><button class="secondary" id="showWeek">Ver resumen de esta semana</button></div>`;$('addSelected').onclick=()=>openEditor(selected);$('showWeek').onclick=showSelectedWeek;return}
+ let w=duration(r),normal=settings.targetHours*3600000,regular=Math.min(w,normal),extra=Math.max(0,w-normal);el.innerHTML=`<h3>${prettyDate(r.date)}</h3><div class="row"><span class="muted">Entrada</span><strong>${hm(r.entry)}</strong></div><div class="row"><span class="muted">Break total</span><strong>${r.breakMin} min</strong></div><div class="row"><span class="muted">Salida</span><strong>${hm(r.exit)}</strong></div><div class="row"><span class="muted">Horas normales</span><strong>${fmt(regular)}</strong></div><div class="row"><span class="muted">Horas extras</span><strong>${fmt(extra)}</strong></div><div class="row"><span class="muted"><b>Total trabajado</b></span><strong>${fmt(w)}</strong></div>${r.note?`<p class="small">${escapeHtml(r.note)}</p>`:''}<div class="buttons"><button class="secondary" id="editSelected">✎ Editar día</button><button class="secondary danger" id="deleteSelected">Eliminar</button><button class="secondary" id="showWeek">Ver resumen de esta semana</button></div>`;
+ $('editSelected').onclick=()=>openEditor(selected);$('showWeek').onclick=showSelectedWeek;$('deleteSelected').onclick=()=>{if(confirm('¿Eliminar el registro de este día?')){records=records.filter(x=>x.id!==r.id);persist();renderCalendar();renderDay()}};
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openEditor(ds){let r=findDate(ds);editingId=r?.id||null;$('dialogTitle').textContent=r?'Editar jornada':'Agregar jornada olvidada';$('fDate').value=ds;$('fEntry').value=r?new Date(r.entry).toTimeString().slice(0,5):'08:00';$('fExit').value=r?new Date(r.exit).toTimeString().slice(0,5):'16:30';$('fBreak').value=r?.breakMin??30;$('fNote').value=r?.note||'Agregado manualmente';$('editDialog').showModal()}
+function showSelectedWeek(){weekStart=weekMonday(new Date(selected+'T12:00:00'));renderWeek();$('weekBox').hidden=false;$('dayDetail').hidden=true}
+$('closeWeek').onclick=()=>{$('weekBox').hidden=true;$('dayDetail').hidden=false};
+$('addDayBtn').onclick=()=>openEditor(selected);$('prevWeek').onclick=()=>{weekStart=addDays(weekStart,-7);renderWeek()};$('nextWeek').onclick=()=>{weekStart=addDays(weekStart,7);renderWeek()};$('prevMonth').onclick=()=>{view.setMonth(view.getMonth()-1);renderCalendar()};$('nextMonth').onclick=()=>{view.setMonth(view.getMonth()+1);renderCalendar()};
+$('closeDialog').onclick=$('cancelEdit').onclick=()=>$('editDialog').close();
+$('editForm').onsubmit=e=>{e.preventDefault();let ds=$('fDate').value,a=parseTime(ds,$('fEntry').value),z=parseTime(ds,$('fExit').value),b=Number($('fBreak').value);if(z<=a)return alert('La salida debe ser posterior a la entrada.');if(b<0||(b*60000)>=z-a)return alert('Revisa los minutos de break.');let rec={id:editingId||'manual-'+Date.now(),date:ds,entry:a,exit:z,breakMin:b,note:$('fNote').value||'Agregado manualmente'};putRecord(rec);selected=ds;view=new Date(ds+'T12:00:00');view.setDate(1);$('editDialog').close();renderCalendar();renderDay()};
+$('saveSettings').onclick=()=>{settings={targetHours:Math.max(1,Number($('targetHours').value)||8),alarmMinutes:Math.max(1,Number($('alarmMinutes').value)||15)};localStorage.setItem(SET,JSON.stringify(settings));renderLive();renderDay();alert('Configuración guardada.')};
+$('notifyBtn').onclick=async()=>{if(!('Notification'in window))return alert('Este navegador no admite notificaciones.');let p=await Notification.requestPermission();alert(p==='granted'?'Permiso de notificaciones concedido.':'No se concedió el permiso.')};
+$('exportBtn').onclick=()=>{if(!records.length)return alert('No hay días guardados para exportar.');let rows=[['Fecha','Entrada','Break (min)','Salida','Horas trabajadas','Horas normales','Horas extras','Nota']];records.forEach(r=>{let w=duration(r),normal=settings.targetHours*3600000;rows.push([r.date,hm(r.entry),r.breakMin,hm(r.exit),(w/3600000).toFixed(2),(Math.min(w,normal)/3600000).toFixed(2),(Math.max(0,w-normal)/3600000).toFixed(2),r.note||''])});let csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');let blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Work_Time_Control_Historial.csv';a.click();URL.revokeObjectURL(a.href)};
+renderCalendar();renderWeek();renderDay();renderLive();setInterval(renderLive,1000);
+</script>
+</body>
+</html>
